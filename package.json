@@ -1,0 +1,29 @@
+{
+  "name": "qa-knowledge-hub",
+  "version": "0.7.8",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:preview": "node --experimental-strip-types server/preview-build.mjs",
+    "serve:preview": "node --experimental-strip-types server/preview-runtime.mjs",
+    "test:preview": "node tests/integration/preview-smoke.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "pg": "8.23.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-router-dom": "7.18.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "vite": "7.2.7"
+  }
+}

@@ -1,0 +1,21 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+.DS_Store
+playwright-report/
+test-results/
+# Runtime data must live outside the repo; defense in depth only.
+.qah-sync/
+runtime-data/
+state.json
+sources.json
+public-state.json
+service-account.json
+*.service-account.json
+private-google-config.json
+*.enc

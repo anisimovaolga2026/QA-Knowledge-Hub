@@ -1,0 +1,23 @@
+import {readFile,realpath,stat} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {resolve,relative,isAbsolute,sep} from 'node:path';
+import {fileStore} from './sync.mjs';
+import {createPublicSync} from './public-sync.mjs';
+import {googleAdapter} from './google.mjs';
+import {createGoogleTokenProvider} from './google-auth.mjs';
+import {publicHttp} from './public-http.mjs';
+const dir=process.env.QAH_PUBLIC_SYNC_DIR;
+if(!dir||process.env.QAH_PUBLIC_SYNC_CONFIRM!=='YES')throw Error('Explicit public sync configuration required');
+const root=await realpath(resolve(dir)),repo=await realpath(fileURLToPath(new URL('..',import.meta.url)));
+const inside=(a,b)=>{const r=relative(a,b);return !r||(!r.startsWith('..'+sep)&&r!=='..'&&!isAbsolute(r));};
+if(inside(repo,root)||inside(root,repo))throw Error('Private runtime directory must be separate from repository');
+if(process.platform!=='win32'&&((await stat(root)).mode&0o077))throw Error('Private runtime directory requires mode 0700');
+async function privateJson(name){const path=resolve(root,name);if(await realpath(path)!==path)throw Error('Invalid runtime file');const st=await stat(path);if(!st.isFile()||st.size>1000000||(process.platform!=='win32'&&(st.mode&0o077)))throw Error('Private runtime file permissions invalid');return JSON.parse(await readFile(path,'utf8'));}
+const credentials=await privateJson('service-account.json'),tokens=createGoogleTokenProvider({credentials}),google=googleAdapter({tokenFor:tokens.tokenFor});
+const adapter={async read(s){try{return await google.read(s);}catch(e){if(e?.code==='AUTH_REQUIRED')tokens.invalidate();throw e;}}};
+const engine=createPublicSync({loadSources:()=>privateJson('sources.json'),adapter,store:fileStore(resolve(root,'public-state.json'))});
+const report=async()=>{try{const result=await engine.run();console.log('Public sync:',result.state);}catch{console.error('Public sync failed');}};
+await report();
+const timer=setInterval(report,15*60*1000),server=publicHttp(engine);
+server.listen(8787,'127.0.0.1');
+for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{clearInterval(timer);server.close();});
