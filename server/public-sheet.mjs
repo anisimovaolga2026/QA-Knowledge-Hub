@@ -1,6 +1,8 @@
 import {createHash} from 'node:crypto';
 import {validateSnapshot} from '../src/features/knowledge/validate.ts';
+import {publicMarkdown} from './sheet-markdown.mjs';
 export const HEADER=['id','category_slug','category_title','category_description','title','summary','body','keywords'];
+export const MARKDOWN_HEADER=[...HEADER,'body_format'];
 const LIMIT=2_000_000;
 export function publicationUrl(raw){
  const u=new URL(raw??'');
@@ -26,16 +28,18 @@ export function parseCsv(input){
 }
 export function sheetSnapshot(csv){
  const [header,...rows]=parseCsv(csv);
- if(JSON.stringify(header)!==JSON.stringify(HEADER))throw Error('Invalid header');
+ const formatted=JSON.stringify(header)===JSON.stringify(MARKDOWN_HEADER);
+ if(!formatted&&JSON.stringify(header)!==JSON.stringify(HEADER))throw Error('Invalid header');
  const categories=new Map();
  for(const r of rows){
   if(r.every(v=>!v.trim()))continue;
-  if(r.length!==HEADER.length)throw Error('Invalid row');
-  const [id,slug,title,description,topicTitle,summary,body,keywords]=r;
+  if(r.length!==header.length)throw Error('Invalid row');
+  const [id,slug,title,description,topicTitle,summary,body,keywords,mode='']=r;
+  if(!['','plain','markdown'].includes(mode))throw Error('Invalid body format');
   if(!body.trim())throw Error('Empty body');
   const category=categories.get(slug)??{slug,title,description,topics:[]};
   if(category.title!==title||category.description!==description)throw Error('Inconsistent category');
-  category.topics.push({id,slug:id,title:topicTitle,summary,blocks:body.split(/\r?\n\s*\r?\n/).filter(x=>x.trim()).map(text=>({type:'paragraph',text})),keywords:keywords.split(';').map(x=>x.trim()).filter(Boolean)});
+  category.topics.push({id,slug:id,title:topicTitle,summary,blocks:mode==='markdown'?publicMarkdown(body):body.split(/\r?\n\s*\r?\n/).filter(x=>x.trim()).map(text=>({type:'paragraph',text})),keywords:keywords.split(';').map(x=>x.trim()).filter(Boolean)});
   categories.set(slug,category);
  }
  return validateSnapshot({schemaVersion:1,visibility:'public',synthetic:false,revision:createHash('sha256').update(csv).digest('hex'),categories:[...categories.values()],glossary:[]});

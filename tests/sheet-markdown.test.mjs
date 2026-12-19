@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {HEADER,MARKDOWN_HEADER,sheetSnapshot} from '../server/public-sheet.mjs';
+import {publicMarkdown} from '../server/sheet-markdown.mjs';
+import {search} from '../src/features/knowledge/model.ts';
+const encode=rows=>rows.map(row=>row.map(v=>'"'+v.replaceAll('"','""')+'"').join(',')).join('\r\n');
+const row=['example','qa','QA','Synthetic only','Example','Summary','# Heading\n**Bold** and *italic*','qa;test'];
+const legacy=()=>sheetSnapshot(encode([HEADER,row]));
+const topic=s=>s.categories[0].topics[0];
+test('legacy schema and plain body remain exact',()=>{assert.deepEqual(topic(legacy()).blocks,[{type:'paragraph',text:row[6]}]);for(const mode of ['','plain'])assert.deepEqual(topic(sheetSnapshot(encode([MARKDOWN_HEADER,[...row,mode]]))).blocks,topic(legacy()).blocks);});
+test('explicit Markdown supports safe headings and inline emphasis',()=>{const s=sheetSnapshot(encode([MARKDOWN_HEADER,[...row,'markdown']]));const b=topic(s).blocks;assert.equal(b[0].level,1);assert.deepEqual(b[1].runs.map(r=>r.marks),[['bold'],[],['italic']]);assert.equal(search(s,'Heading Bold').length,1);});
+test('ordered and unordered lists preserve labels and inline code',()=>{const b=publicMarkdown('- **First**\n- `second`\n4. Four\n5. Five');assert.deepEqual(b.map(x=>x.items.map(i=>i.label)),[['•','•'],['4.','5.']]);assert.deepEqual(b[0].items[1].runs[0].marks,['code']);});
+test('code fences preserve literal code, language, blank code does not invalidate sheet',()=>{const b=publicMarkdown('```js\n<script>alert(1)</script>\n```\n```\n```');assert.deepEqual(b[0],{type:'code',language:'js',text:'<script>alert(1)</script>'});assert.equal(b[1].type,'paragraph');});
+test('tables retain cells, inline emphasis, escaped pipes and empty cells',()=>{const b=publicMarkdown('| **A** | B |\n| --- | --- |\n| a\\|b | |')[0];assert.equal(b.type,'rich-table');assert.deepEqual(b.rows[0][0][0].marks,['bold']);assert.equal(b.rows[1][0][0].text,'a|b');assert.deepEqual(b.rows[1][1],[]);});
+test('HTML and image/link markup are literal text; no active URL or image',()=>{const text='<img src=x onerror=alert(1)> [x](javascript:alert(1)) ![a](https://example.com/a.png)';assert.deepEqual(publicMarkdown(text),[{type:'rich-paragraph',level:0,runs:[{kind:'text',text,marks:[],url:null}]}]);});
+test('invalid header, missing width, unknown format, NUL and body bounds rejected',()=>{for(const rows of [[MARKDOWN_HEADER,row],[MARKDOWN_HEADER,[...row,'html']],[HEADER,[...row,'markdown']],[MARKDOWN_HEADER.slice().reverse(),[...row,'markdown']]])assert.throws(()=>sheetSnapshot(encode(rows)));assert.throws(()=>publicMarkdown('x'.repeat(100001)));assert.throws(()=>publicMarkdown('a\0b'));});
+test('invalid or incomplete syntax is literal, and mixed formats coexist',()=>{const plain='unfinished `\n```js\nconsole.log(1)';assert.equal(publicMarkdown(plain).at(-1).runs[0].text,'```js\nconsole.log(1)');const s=sheetSnapshot(encode([MARKDOWN_HEADER,[...row,'markdown'],['example-2',...row.slice(1),'plain']]));assert.equal(s.categories[0].topics.length,2);assert.equal(s.categories[0].topics[1].blocks[0].type,'paragraph');});
+test('guest Worker serves formatted sheet and rejects unsupported format',async()=>{
+ const {guestWorker}=await import('../cloudflare/worker.mjs');
+ let csv=encode([MARKDOWN_HEADER,[...row,'markdown']]);
+ const worker=guestWorker({cache:()=>null,fetcher:async()=>new Response(csv,{headers:{'content-type':'text/csv'}})});
+ const env={QAH_PREVIEW_CONFIRM:'YES',QAH_PREVIEW_SHEET_URL:'https://docs.google.com/spreadsheets/d/e/2PACX-fixture123/pub?gid=0&single=true&output=csv'};
+ const req=new Request('https://qa-hub.example/api/public-content');
+ const res=await worker.fetch(req,env);assert.equal(res.status,200);assert.equal(topic(await res.json()).blocks[0].type,'rich-paragraph');
+ csv=encode([MARKDOWN_HEADER,[...row,'html']]);assert.equal((await worker.fetch(req,env)).status,503);
+});
