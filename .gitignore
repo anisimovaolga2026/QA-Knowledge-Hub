@@ -19,3 +19,6 @@ service-account.json
 *.service-account.json
 private-google-config.json
 *.enc
+
+.wrangler/
+.dev.vars*

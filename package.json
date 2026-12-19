@@ -1,6 +1,6 @@
 {
   "name": "qa-knowledge-hub",
-  "version": "0.7.8",
+  "version": "0.7.9",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,7 +10,11 @@
     "typecheck": "tsc --noEmit",
     "build:preview": "node --experimental-strip-types server/preview-build.mjs",
     "serve:preview": "node --experimental-strip-types server/preview-runtime.mjs",
-    "test:preview": "node tests/integration/preview-smoke.mjs"
+    "test:preview": "node tests/integration/preview-smoke.mjs",
+    "build:cloudflare": "node --experimental-strip-types cloudflare/build.mjs",
+    "dev:cloudflare": "wrangler dev --local",
+    "deploy:cloudflare": "wrangler deploy",
+    "test:cloudflare": "node --experimental-strip-types --test tests/cloudflare-worker.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
@@ -24,6 +28,7 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "typescript": "5.9.3",
-    "vite": "7.2.7"
+    "vite": "7.2.7",
+    "wrangler": "4.176.0"
   }
 }
