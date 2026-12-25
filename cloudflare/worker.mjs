@@ -27,7 +27,7 @@ export function guestWorker({fetcher=fetch,clock=()=>Date.now(),cache=()=>global
    const engine=createSheetEngine(source,{fetcher,clock});
    await engine.run();
    const snapshot=await engine.snapshot();
-   if(snapshot.synthetic||!snapshot.categories.some(c=>c.topics.length))throw Error('Empty');
+   if(snapshot.synthetic)throw Error('Synthetic snapshot');
    const body=JSON.stringify(snapshot),checkedAt=clock();
    if(store){
     const saved=new Response(body,{headers:{'content-type':'application/json; charset=utf-8','cache-control':'public, max-age='+Math.floor(AGE/1000),'x-qah-checked-at':String(checkedAt)}});
