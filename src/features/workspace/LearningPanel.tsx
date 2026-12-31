@@ -1,3 +1,4 @@
+import {stageOnly} from '../../app/buildInfo';
 import {useEffect,useRef,useState} from 'react';
 import type {FormEvent} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -22,13 +23,13 @@ export function LearningPanel({owner}:{owner:string}){
  }
  const reload=(signal:AbortSignal)=>{setData(null);return loadLearning(owner,signal).then(v=>{signal.throwIfAborted();setData(v);});};
  useEffect(()=>{void run(reload);return()=>{active.current?.abort();active.current=null;};},[owner]);
- const byId=new Map(topics.map(t=>[t.id,t]));const available=synthetic?[]:topics;
+ const byId=new Map(topics.map(t=>[t.id,t]));const available=synthetic&&!stageOnly?[]:topics;
  const ids=learningTopicIds(available.map(t=>t.id),data?[...data.bookmarks.map(b=>b.topic_id),...data.progress.map(p=>p.topic_id),...data.notes.flatMap(n=>n.topic_id?[n.topic_id]:[])]:[]);
  const effective=ids.includes(selected)?selected:'';
  const current=available.find(t=>t.id===effective);
  const marked=data?.bookmarks.find(b=>b.topic_id===effective);
  const progress=data?.progress.find(p=>p.topic_id===effective);
- const caption=(id:string)=>!synthetic&&byId.has(id)?byId.get(id)!.title:'Недоступна тема ('+id+')';
+ const caption=(id:string)=>(!synthetic||stageOnly)&&byId.has(id)?byId.get(id)!.title:'Недоступна тема ('+id+')';
  function discard(){return canDiscard(busy?'busy':dirty?'dirty':'clean',()=>window.confirm('Відкинути незбережену нотатку?'));}
  function openNote(n:NoteSummary){if(!discard())return;void run(async signal=>{const v=await readNote(owner,n,signal);signal.throwIfAborted();setEditor({original:v,title:v.title,body:v.body,topic:v.topic_id});});}
  function create(){if(discard())setEditor({original:null,title:'',body:'',topic:current?.id??null});}

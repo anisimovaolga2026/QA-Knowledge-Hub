@@ -36,3 +36,9 @@
 .google-list {list-style:none;padding-inline-start:1.2rem;}
 .google-list-label {display:inline-block;margin-inline-end:.5rem;}
 .google-rich img,.google-list img {max-width:100%;height:auto;display:block;margin:.5rem 0;}
+
+/* Separate recovery actions; keep native focus outline unobstructed. */
+.recovery-panel .workspace-form{grid-template-columns:minmax(0,1fr)}
+.recovery-panel .workspace-form input,.recovery-panel .workspace-form label{min-width:0}
+.recovery-panel .workspace-form button,.recovery-panel .recovery-exit{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.recovery-panel .workspace-form + .recovery-exit{margin-top:1rem}

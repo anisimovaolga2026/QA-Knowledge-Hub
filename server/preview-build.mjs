@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('..',import.meta.url)),dist=resolve(root,'dist'
 process.chdir(root);
 // Explicit values take priority over .env files. Never copy credentials into this build.
 for(const key of Object.keys(process.env))if(key.startsWith('VITE_'))delete process.env[key];
-Object.assign(process.env,{VITE_QAH_PREVIEW_ONLY:'true',VITE_SUPABASE_URL:'',VITE_SUPABASE_PUBLISHABLE_KEY:'',VITE_DEMO_CONTENT:'false',VITE_PUBLIC_CONTENT_URL:'/api/public-content'});
+Object.assign(process.env,{VITE_QAH_PREVIEW_ONLY:'true',VITE_QAH_STAGE_ONLY:'false',VITE_SUPABASE_URL:'',VITE_SUPABASE_PUBLISHABLE_KEY:'',VITE_DEMO_CONTENT:'false',VITE_PUBLIC_CONTENT_URL:'/api/public-content'});
 await rm(resolve(dist,'preview-manifest.json'),{force:true});
 const check=spawnSync(process.execPath,[resolve(root,'node_modules/typescript/bin/tsc'),'--noEmit'],{stdio:'inherit'});
 if(check.status!==0)throw Error('Typecheck failed');

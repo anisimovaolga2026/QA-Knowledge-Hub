@@ -7,10 +7,11 @@ import type {Folder} from './folders';
 import {saveNativeEdit} from "./edit";
 import type {DocumentDetail} from "./model";
 import {createClient} from '@supabase/supabase-js';
+import {authStorage} from './authStorage';
 import {authConfig,documentSummaries,documentDetail,nativeDraft} from './model';
 const env=(import.meta as ImportMeta & {env:{VITE_SUPABASE_URL?:string;VITE_SUPABASE_PUBLISHABLE_KEY?:string}}).env;
 const config=authConfig(env.VITE_SUPABASE_URL,env.VITE_SUPABASE_PUBLISHABLE_KEY);
-function initialize(){if(previewOnly||!config)return null;try{return createClient(config.url,config.key,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storage:window.sessionStorage}});}catch{return null;}}
+function initialize(){if(previewOnly||!config)return null;try{const storageKey='sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token';return createClient(config.url,config.key,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey,storage:authStorage(window.sessionStorage,window.localStorage,storageKey)}});}catch{return null;}}
 export const supabase=initialize();
 export async function listDocuments(owner:string,signal:AbortSignal){
  const client=await requireOwner(owner);if(signal.aborted)throw Error('ABORTED');

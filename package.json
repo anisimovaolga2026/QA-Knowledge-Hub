@@ -1,20 +1,32 @@
 {
   "name": "qa-knowledge-hub",
-  "version": "0.7.13",
+  "version": "0.7.16",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.16.0"
   },
   "scripts": {
+    "dev": "vite",
     "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "check": "npm test && npm run build",
+    "sync:demo": "node --experimental-strip-types server/runtime.mjs",
+    "sync:init-demo": "node server/demo-init.mjs",
+    "sync:public": "node --experimental-strip-types server/public-runtime.mjs",
+    "sync:private": "node --experimental-strip-types server/private-google-runtime.mjs",
+    "serve:local": "node server/gateway-runtime.mjs",
+    "preflight:google": "node --experimental-strip-types server/google-sandbox-preflight.mjs",
     "build:preview": "node --experimental-strip-types server/preview-build.mjs",
     "serve:preview": "node --experimental-strip-types server/preview-runtime.mjs",
-    "test:preview": "node tests/integration/preview-smoke.mjs",
+    "rotate:private": "node --experimental-strip-types server/private-google-rotate.mjs",
     "build:cloudflare": "node --experimental-strip-types cloudflare/build.mjs",
     "dev:cloudflare": "wrangler dev --local",
     "deploy:cloudflare": "wrangler deploy",
-    "test:cloudflare": "node --experimental-strip-types --test tests/cloudflare-worker.test.mjs tests/sheet-markdown.test.mjs"
+    "build:stage": "node cloudflare/stage-build.mjs",
+    "build:production": "node cloudflare/production-build.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
